@@ -19,7 +19,7 @@ const G = {
   objs: buildWorld(7), particles: [], popups: [], buttons: [],
   cam: { x: 0, y: 50 }, shake: 0, banner: '', bannerT: 0,
   launch: { power: 0.45, angle: 0.62, perfect: false, dragging: false },
-  results: null, shotMode: false, hidePlane: false, planeScale: 0.84, inWind: null
+  results: null, shotMode: false, hidePlane: false, planeScale: 0.98, inWind: null
 };
 G.f = newFlight(G.save);
 Object.assign(G.f, { z: 120, y: 58, speed: 62, coins: 0 });

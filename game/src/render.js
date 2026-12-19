@@ -45,10 +45,11 @@ export function drawSky(ctx, G) {
     ellipse(ctx, sx - 12, sy - 12, 30, 30, '#FFD98A');
   }
   // Distant rounded hills, two misty layers, parallax with travel.
-  drawHillLayer(ctx, G, 392, 120, zone === 'space' ? '#2A3160' : '#8FD07E', 0.012);
+  drawCloudBanks(ctx, G, zone);
+  drawHillLayer(ctx, G, 392, 120, zone === 'space' ? '#2A3160' : '#7FBF72', 0.012);
   ctx.fillStyle = zone === 'space' ? 'rgba(20,26,61,0.25)' : 'rgba(223,244,255,0.5)';
   ctx.fillRect(0, 330, W, 46);
-  drawHillLayer(ctx, G, 430, 92, zone === 'space' ? '#39406E' : '#6FBF5E', 0.03);
+  drawHillLayer(ctx, G, 430, 92, zone === 'space' ? '#39406E' : '#5FA85C', 0.03);
   if (zone === 'misty' || zone === 'garden') {
     ctx.fillStyle = 'rgba(223,244,255,0.42)'; ctx.fillRect(0, 398, W, 34);
   }
@@ -64,6 +65,28 @@ export function drawSky(ctx, G) {
     ctx.quadraticCurveTo(px - 38, 306, px - 56, 318); ctx.fill();
   }
 }
+// Merged cloud banks: continuous flat layered strata across the sky,
+// cream tops with teal shadow undersides, flowing into a storm bank right.
+function drawCloudBanks(ctx, G, zone) {
+  if (zone === 'space' || zone === 'strato') return;
+  const drift = (G.f.z * 0.05 + G.cam.x * 1.4) % 320;
+  const strata = [
+    { y: 214, h: 16, a: 0.4 }, { y: 264, h: 20, a: 0.52 }
+  ];
+  for (const st of strata) {
+    for (let x = -360; x < W + 360; x += 150) {
+      const cx = x - drift + Math.sin((x + st.y) * 0.01) * 22;
+      const storm = Math.max(0, Math.min(1, (cx - 820) / 380));
+      const top = mixColor('#FFF4DC', '#78839F', storm * 0.8);
+      const under = mixColor('#BFE3F2', '#4A5878', storm * 0.85);
+      ctx.globalAlpha = st.a;
+      ellipse(ctx, cx, st.y + 7, 128, st.h, under);
+      ellipse(ctx, cx - 34, st.y - 4, 92, st.h * 0.92, top);
+      ellipse(ctx, cx + 52, st.y - 1, 84, st.h * 0.8, top);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
 function drawHillLayer(ctx, G, baseY, amp, color, parallax) {
   ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
   for (let x = 0; x <= W; x += 32) {
@@ -75,7 +98,7 @@ function drawHillLayer(ctx, G, baseY, amp, color, parallax) {
 }
 export function drawGround(ctx, G, P) {
   const zone = zoneAt(G.f.z).id;
-  const greens = zone === 'space' ? ['#8E93B8', '#7C82A8'] : zone === 'storm' ? ['#5E9B5C', '#559254'] : ['#92D36E', '#87CD67'];
+  const greens = zone === 'space' ? ['#8E93B8', '#7C82A8'] : zone === 'storm' ? ['#5E9B5C', '#559254'] : ['#84C464', '#7AB95C'];
   let prev = null;
   for (let i = 26; i >= 0; i--) {
     const dz = Math.pow(i / 26, 1.7) * 920;
@@ -325,12 +348,12 @@ export function drawScene(ctx, G) {
   drawParticles(ctx, G, P);
   // The Eggspress, chase view, a touch small so rings feel roomy.
   const px = W / 2 + (G.f.x - G.cam.x) * 7.5;
-  const py = 452 - clamp((G.f.y - G.cam.y) * 2.6, -70, 70) + Math.sin(G.t * 2.2) * 3;
+  const py = 466 - clamp((G.f.y - G.cam.y) * 2.6, -70, 70) + Math.sin(G.t * 2.2) * 3;
   G.planeScreen = { x: px, y: py };
   // Soft shadow on the ground far below sells altitude.
   const sh = P.project(G.f.x, 0, G.f.z + 26);
   ellipse(ctx, sh.x, Math.min(H - 24, sh.y), clamp(90 - G.f.y * 0.22, 26, 90), clamp(16 - G.f.y * 0.04, 5, 16), 'rgba(33,50,74,0.28)');
-  if (!G.hidePlane) drawEggspress(ctx, px, py, G.planeScale || 0.84, {
+  if (!G.hidePlane) drawEggspress(ctx, px, py, G.planeScale || 0.98, {
     bank: G.f.bank * 0.62, pitch: G.f.pitch, tier: G.save.tier, t: G.t,
     overdrive: G.f.overdrive > 0, boost: G.f.boost, roll: G.f.roll, view: 'rear',
     mood: G.state === 'results' && G.f.rating === 'CRASH' ? 'dizzy' : 'happy'

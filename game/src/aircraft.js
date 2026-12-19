@@ -114,13 +114,7 @@ export function drawCaptainCluckRear(ctx, s, t, mood) {
     ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3 * s;
     ctx.beginPath(); ctx.moveTo((gx - 5) * s, (gy - 5) * s); ctx.lineTo((gx + 3) * s, (gy + 4) * s); ctx.stroke();
   }
-  // Face peek: one live eye, beak tip and blush on the turned cheek
-  const blink = Math.sin(t * 1.7) > 0.985 ? 0.15 : 1;
-  ellipse(ctx, 25 * s, -64 * s, 7 * s, 8.5 * s * blink, '#21324A');
-  if (blink > 0.5) ellipse(ctx, 23 * s, -67 * s, 2.6 * s, 2.6 * s, '#FFFFFF');
-  ctx.fillStyle = PALETTE.orange; ctx.beginPath();
-  ctx.moveTo(29 * s, -56 * s); ctx.lineTo(49 * s, -47 * s); ctx.lineTo(28 * s, -39 * s); ctx.closePath(); ctx.fill();
-  ellipse(ctx, 19 * s, -49 * s, 6.5 * s, 4.5 * s, 'rgba(233,75,69,0.45)');
+  // No face from behind: helmet back + comb + scarf carry the read.
   // Red scarf wrap at the neck, tying into the streaming tails
   ellipse(ctx, 2 * s, -35 * s, 27 * s, 10.5 * s, PALETTE.red);
   ellipse(ctx, 2 * s, -38.5 * s, 24 * s, 4 * s, PALETTE.gold);
@@ -155,84 +149,95 @@ export function drawEggspress(ctx, x, y, s, opts) {
     ctx.globalAlpha = 1;
   }
   if (o.view === 'rear') {
-    // Chase view from behind-above: cherry-red wing tops, egg back, tail
-    // nearest the camera, red scarf streaming back toward the viewer.
-    wingShape(ctx, -1, 1, tier.wing, tier.accent);
-    wingShape(ctx, 1, 1, tier.wing, tier.accent);
+    // Chase view from behind-above, flying AWAY toward the ring: nose tapered
+    // forward (up-screen), wings swept back toward the camera, tail nearest.
+    const ink = 'rgba(33,50,74,0.55)';
+    // Propeller disc at the far nose, ahead of the chicken
+    ctx.strokeStyle = 'rgba(255,244,220,0.8)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(0, -86, 58, 11, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(128,80,56,0.85)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, -86, 44, 8, 0, 0, Math.PI * 2); ctx.stroke();
+    // Swept-back wings: leading edge forward, tips trailing toward camera
     for (const side of [-1, 1]) {
-      // Sunlit leading-edge band + egg roundel on the wing top
-      ctx.strokeStyle = 'rgba(255,244,220,0.75)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(side * 30, -2);
-      ctx.quadraticCurveTo(side * 105, -28, side * 164, -32); ctx.stroke();
-      ellipse(ctx, side * 108, -8, 17, 17, '#FFF4DC');
-      ellipse(ctx, side * 108, -8, 9, 11, PALETTE.gold);
+      ctx.fillStyle = tier.wing; ctx.beginPath();
+      ctx.moveTo(side * 14, -34);
+      ctx.quadraticCurveTo(side * 104, -52, side * 178, -16);
+      ctx.quadraticCurveTo(side * 190, -2, side * 172, 12);
+      ctx.quadraticCurveTo(side * 96, 26, side * 18, 20);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+      // Cream tip + egg roundel on the wing top
+      ctx.fillStyle = tier.accent; ctx.beginPath();
+      ctx.moveTo(side * 146, -28);
+      ctx.quadraticCurveTo(side * 190, -2, side * 172, 12);
+      ctx.quadraticCurveTo(side * 142, 14, side * 136, -6);
+      ctx.closePath(); ctx.fill();
+      ellipse(ctx, side * 104, -16, 18, 15, '#FFF4DC');
+      ellipse(ctx, side * 104, -16, 9.5, 10, PALETTE.gold);
+      // Aileron line
+      ctx.strokeStyle = 'rgba(33,50,74,0.35)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(side * 52, 12);
+      ctx.quadraticCurveTo(side * 112, 14, side * 164, 4); ctx.stroke();
     }
     if (tier.prop === 'jet' || tier.prop === 'rocket') {
       for (const side of [-1, 1]) {
-        ellipse(ctx, side * 82, 16, 15, 24, tier.accent);
-        ellipse(ctx, side * 82, 34, 10, 8, '#21324A');
+        ellipse(ctx, side * 80, 8, 15, 22, tier.accent);
+        ellipse(ctx, side * 80, 26, 10, 8, '#21324A');
       }
     }
-    // Wheels tucked under the wings
-    for (const side of [-1, 1]) {
-      ctx.strokeStyle = '#5C3A22'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(side * 28, 52); ctx.lineTo(side * 42, 74); ctx.stroke();
-      ellipse(ctx, side * 44, 80, 11.5, 11.5, '#21324A');
-      ellipse(ctx, side * 44, 80, 5.5, 5.5, PALETTE.gold);
-    }
-    // Egg fuselage back: cream shell, shaded flanks, cherry-red spine stripe
-    const grad = ctx.createLinearGradient(-46, -40, 46, 66);
+    // Fuselage teardrop: narrow nose forward, wide cockpit, taper to tail
+    const grad = ctx.createLinearGradient(-48, -60, 48, 80);
     grad.addColorStop(0, tier.body); grad.addColorStop(1, tier.accent === '#FFF4DC' ? '#E8D9B8' : tier.body);
-    ctx.fillStyle = grad; ctx.beginPath(); ctx.ellipse(0, 14, 47, 56, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 14, 47, 56, 0, 0, Math.PI * 2); ctx.clip();
-    const flank = ctx.createLinearGradient(-47, 0, 47, 0);
-    flank.addColorStop(0, 'rgba(33,50,74,0.22)'); flank.addColorStop(0.32, 'rgba(33,50,74,0)');
-    flank.addColorStop(0.68, 'rgba(33,50,74,0)'); flank.addColorStop(1, 'rgba(33,50,74,0.22)');
-    ctx.fillStyle = flank; ctx.fillRect(-47, -42, 94, 112);
+    ctx.fillStyle = grad; ctx.beginPath();
+    ctx.moveTo(0, -92);
+    ctx.quadraticCurveTo(30, -78, 42, -34);
+    ctx.quadraticCurveTo(50, 14, 34, 58);
+    ctx.quadraticCurveTo(22, 82, 0, 84);
+    ctx.quadraticCurveTo(-22, 82, -34, 58);
+    ctx.quadraticCurveTo(-50, 14, -42, -34);
+    ctx.quadraticCurveTo(-30, -78, 0, -92);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+    // Cherry spine stripe running nose-to-tail (direction cue)
     ctx.fillStyle = PALETTE.red; ctx.beginPath();
-    ctx.moveTo(-8, -36); ctx.quadraticCurveTo(0, -42, 8, -36);
-    ctx.quadraticCurveTo(10, 20, 13, 62); ctx.lineTo(-13, 62);
-    ctx.quadraticCurveTo(-10, 20, -8, -36); ctx.closePath(); ctx.fill();
+    ctx.moveTo(-7, -88); ctx.quadraticCurveTo(0, -94, 7, -88);
+    ctx.quadraticCurveTo(10, 0, 12, 66); ctx.lineTo(-12, 66);
+    ctx.quadraticCurveTo(-10, 0, -7, -88); ctx.closePath(); ctx.fill();
     ctx.fillStyle = PALETTE.gold;
-    for (let i = 0; i < 4; i++) ellipse(ctx, 0, -18 + i * 20, 3.2, 3.2, PALETTE.gold);
-    ctx.restore();
-    // Horizontal stabilizer, cherry red with cream tips, closest to camera
+    for (let i = 0; i < 4; i++) ellipse(ctx, 0, -52 + i * 26, 3.4, 3.4, PALETTE.gold);
+    // Horizontal stabilizer nearest the camera, cherry with cream tips
     ctx.fillStyle = tier.wing; ctx.beginPath();
-    ctx.moveTo(-80, 64); ctx.quadraticCurveTo(0, 42, 80, 64);
-    ctx.quadraticCurveTo(0, 78, -80, 64); ctx.closePath(); ctx.fill();
-    for (const side of [-1, 1]) ellipse(ctx, side * 70, 62, 11, 6, '#FFF4DC');
-    // Scarf tails streaming toward the camera over the wing roots
+    ctx.moveTo(-92, 78); ctx.quadraticCurveTo(0, 52, 92, 78);
+    ctx.quadraticCurveTo(0, 96, -92, 78); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+    for (const side of [-1, 1]) ellipse(ctx, side * 80, 76, 12, 6.5, '#FFF4DC');
+    // Scarf tails streaming back toward the camera over the fuselage
     for (const side of [-1, 1]) {
       const wave = Math.sin(o.t * 11 + side * 2) * 7;
       const wave2 = Math.sin(o.t * 11 + side * 2 - 1.2) * 10;
-      // Deep red with a cream outline so the scarf reads against the red wings,
-      // tails dropping below the trailing edge toward the camera.
       ctx.fillStyle = '#C62F2B'; ctx.beginPath();
-      ctx.moveTo(side * 11, -46);
-      ctx.quadraticCurveTo(side * 70, -12 + wave, side * 98, 38 + wave2);
-      ctx.quadraticCurveTo(side * 58, 48 + wave, side * 16, -18);
+      ctx.moveTo(side * 12, -40);
+      ctx.quadraticCurveTo(side * 66, -2 + wave, side * 88, 58 + wave2);
+      ctx.quadraticCurveTo(side * 52, 66 + wave, side * 16, -8);
       ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#FFF4DC'; ctx.lineWidth = 3.4; ctx.lineJoin = 'round'; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,244,220,0.85)'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(side * 22, -33);
-      ctx.quadraticCurveTo(side * 60, -2 + wave, side * 88, 36 + wave2); ctx.stroke();
-      // Gold fringe band at the fluttering tip
       ctx.fillStyle = PALETTE.gold; ctx.beginPath();
-      ctx.moveTo(side * 84, 22 + wave2 * 0.8); ctx.lineTo(side * 98, 38 + wave2);
-      ctx.lineTo(side * 80, 46 + wave * 0.8); ctx.lineTo(side * 70, 30 + wave * 0.8);
+      ctx.moveTo(side * 74, 42 + wave2 * 0.8); ctx.lineTo(side * 88, 58 + wave2);
+      ctx.lineTo(side * 68, 64 + wave * 0.8); ctx.lineTo(side * 60, 48 + wave * 0.8);
       ctx.closePath(); ctx.fill();
     }
-    // Vertical tail fin with gold egg emblem, bottom centre nearest camera
+    // Vertical tail fin, bottom centre, nearest camera, gold egg emblem
     ctx.fillStyle = PALETTE.red; ctx.beginPath();
-    ctx.moveTo(-11, 80); ctx.quadraticCurveTo(-15, 34, 0, 24);
-    ctx.quadraticCurveTo(15, 34, 11, 80); ctx.quadraticCurveTo(0, 88, -11, 80);
+    ctx.moveTo(-13, 98); ctx.quadraticCurveTo(-17, 44, 0, 30);
+    ctx.quadraticCurveTo(17, 44, 13, 98); ctx.quadraticCurveTo(0, 107, -13, 98);
     ctx.closePath(); ctx.fill();
-    ellipse(ctx, 0, 56, 7.5, 9.5, PALETTE.gold);
-    ellipse(ctx, 0, 56, 3.6, 4.6, '#FFF4DC');
-    // Leather cockpit rim + Captain Cluck from behind, head turned
-    ellipse(ctx, 0, -31, 40, 16, PALETTE.brown);
-    ellipse(ctx, 0, -33, 32, 11, '#5C3A22');
-    drawCaptainCluckRear(ctx, 0.92, o.t, o.mood);
+    ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+    ellipse(ctx, 0, 72, 8, 10.5, PALETTE.gold);
+    ellipse(ctx, 0, 72, 4, 5.2, '#FFF4DC');
+    // Leather cockpit rim + Captain Cluck from behind (back of helmet)
+    ellipse(ctx, 0, -26, 42, 17, PALETTE.brown);
+    ellipse(ctx, 0, -28, 34, 12, '#5C3A22');
+    drawCaptainCluckRear(ctx, 1.02, o.t, o.mood);
     ctx.restore();
     return;
   }

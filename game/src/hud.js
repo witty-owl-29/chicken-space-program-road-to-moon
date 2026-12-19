@@ -42,64 +42,45 @@ function bar(ctx, x, y, w, frac, label, color, value) {
 export function drawHUD(ctx, G) {
   const f = G.f;
   G.buttons = [];
-  pill(ctx, 18, 16, 176, 'DISTANCE', Math.round(f.z).toLocaleString('en-US') + ' m', PALETTE.turq);
-  pill(ctx, 206, 16, 132, 'COINS', '● ' + f.coins, PALETTE.gold);
-  pill(ctx, 350, 16, 142, 'SCORE', f.score.toLocaleString('en-US'), PALETTE.orange);
-  // Compass strip with heading — instruments a pilot actually flies.
-  rr(ctx, 504, 14, 280, 56, 16, 'rgba(33,50,74,0.82)');
-  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  for (let d = -60; d <= 60; d += 15) {
-    const heading = ((Math.round(f.heading / 15) * 15 + d) % 360 + 360) % 360;
-    const x = 644 + (d - (f.heading % 15)) * 2.0;
-    if (x < 518 || x > 770) continue;
-    const label = heading % 45 === 0 ? dirs[heading / 45] : String(heading);
-    text(ctx, label, x, 40, heading % 45 === 0 ? 17 : 12, heading === 0 ? PALETTE.gold : '#DFF4FF', 'center', 800);
-    ctx.fillStyle = '#DFF4FF'; ctx.fillRect(x - 1, 48, 2, 8);
-  }
-  ctx.fillStyle = PALETTE.red; ctx.beginPath();
-  ctx.moveTo(644, 66); ctx.lineTo(636, 54); ctx.lineTo(652, 54); ctx.closePath(); ctx.fill();
-  text(ctx, 'HDG ' + String(Math.round(f.heading)).padStart(3, '0') + '°', 644, 88, 14, '#FFF4DC', 'center', 900);
-  // Zone + combo, right side.
-  pill(ctx, 796, 16, 300, 'ZONE', zoneAt(f.z).name, PALETTE.purple);
-  for (const [id, x, label] of [['pause', 1108, '❚❚'], ['mute', 1172, G.save.muted ? '✕' : '♪']]) {
+  // V2 readability: only five big readouts — distance, objective, coins, speed/alt, fuel.
+  pill(ctx, 18, 16, 220, 'DISTANCE', Math.round(f.z).toLocaleString('en-US') + ' m', PALETTE.turq);
+  const ring = (G.objs || []).find(o => o.type === 'ring' && o.z > f.z && !o.passed);
+  rr(ctx, 390, 14, 500, 58, 20, 'rgba(33,50,74,0.88)');
+  text(ctx, ring ? '➜  FLY THROUGH THE GOLD RING  ' + Math.max(0, Math.round(ring.z - f.z)) + 'm' : '➜  FLY TO THE MOON 🌙', 640, 52, 25, PALETTE.gold, 'center', 900);
+  pill(ctx, 950, 16, 150, 'COINS', '● ' + f.coins, PALETTE.gold);
+  for (const [id, x, label] of [['pause', 1112, '❚❚'], ['mute', 1176, G.save.muted ? '✕' : '♪']]) {
     rr(ctx, x, 16, 52, 52, 16, 'rgba(33,50,74,0.82)');
     text(ctx, label, x + 26, 52, 24, '#FFF4DC');
     G.buttons.push({ id, x, y: 16, w: 52, h: 52 });
   }
-  if (f.combo > 1) {
-    rr(ctx, 796, 78, 300, 44, 14, 'rgba(233,75,69,0.9)');
-    text(ctx, 'COMBO x' + f.combo, 946, 108, 24, '#FFF4DC', 'center', 900);
-  }
-  // Lit dials bottom-left, fuel + overdrive bottom-right.
-  dial(ctx, 92, 618, 72, f.speed / 170, 'SPEED', String(Math.round(f.speed * 1.94)), 'kt', PALETTE.turq);
-  dial(ctx, 238, 618, 72, f.y / 340, 'ALTITUDE', String(Math.round(f.y)), 'm', PALETTE.gold);
-  rr(ctx, 946, 584, 316, 118, 18, 'rgba(33,50,74,0.82)');
-  bar(ctx, 968, 626, 272, f.fuel / f.fuelMax, '⛽ FUEL', f.fuel < 22 ? PALETTE.red : PALETTE.orange, Math.round(f.fuel) + '');
-  bar(ctx, 968, 676, 272, f.overdrive > 0 ? f.overdrive / 6 : f.overdriveMeter / 100,
-    f.overdrive > 0 ? '★ ROOSTER OVERDRIVE!' : '★ OVERDRIVE  [F]', PALETTE.gold,
+  if (f.combo > 1) text(ctx, 'COMBO x' + f.combo, 1025, 96, 22, PALETTE.red, 'center', 900);
+  text(ctx, zoneAt(f.z).name + '  ·  score ' + f.score.toLocaleString('en-US'), 128, 92, 14, 'rgba(255,244,220,0.9)', 'center', 700);
+  // Big plain speed / altitude numbers, no dials to decode.
+  rr(ctx, 18, 586, 330, 104, 18, 'rgba(33,50,74,0.88)');
+  text(ctx, 'SPEED', 100, 616, 15, '#BFE9FF', 'center', 800);
+  text(ctx, Math.round(f.speed * 1.94) + '', 100, 664, 44, '#FFF4DC', 'center', 900);
+  text(ctx, 'ALTITUDE', 262, 616, 15, '#BFE9FF', 'center', 800);
+  text(ctx, Math.round(f.y) + ' m', 262, 664, 44, PALETTE.gold, 'center', 900);
+  rr(ctx, 932, 586, 330, 104, 18, 'rgba(33,50,74,0.88)');
+  bar(ctx, 956, 632, 282, f.fuel / f.fuelMax, '⛽ FUEL', f.fuel < 22 ? PALETTE.red : PALETTE.orange, Math.round(f.fuel) + '');
+  bar(ctx, 956, 676, 282, f.overdrive > 0 ? f.overdrive / 6 : f.overdriveMeter / 100,
+    f.overdrive > 0 ? '★ OVERDRIVE!' : '★ OVERDRIVE [F]', PALETTE.gold,
     f.overdrive > 0 ? f.overdrive.toFixed(1) + 's' : Math.round(f.overdriveMeter) + '%');
-  // FARM → MOON progress.
-  const px = 372, pw = 536;
-  rr(ctx, px - 14, 648, pw + 28, 56, 16, 'rgba(33,50,74,0.78)');
-  text(ctx, '🐔 FARM', px, 672, 14, '#FFF4DC', 'left', 800);
-  text(ctx, 'MOON 🌙', px + pw, 672, 14, '#FFF4DC', 'right', 800);
-  rr(ctx, px, 682, pw, 10, 5, 'rgba(255,244,220,0.3)');
-  rr(ctx, px, 682, pw * clamp(f.z / MOON_DISTANCE, 0, 1), 10, 5, PALETTE.gold);
-  const marks = [[0, 'HILLS'], [1700, 'GARDEN'], [3400, 'STORM'], [5100, 'STRATO'], [6800, 'SPACE']];
-  for (const [z, name] of marks)
-    text(ctx, name, px + pw * z / MOON_DISTANCE, 640, 11, 'rgba(255,244,220,0.92)', 'center', 700);
+  const px = 430, pw = 420;
+  text(ctx, '🐔 FARM', px, 664, 15, '#FFF4DC', 'left', 800);
+  text(ctx, 'MOON 🌙', px + pw, 664, 15, '#FFF4DC', 'right', 800);
+  rr(ctx, px, 674, pw, 12, 6, 'rgba(33,50,74,0.75)');
+  rr(ctx, px, 674, pw * clamp(f.z / MOON_DISTANCE, 0, 1), 12, 6, PALETTE.gold);
   if (G.banner && G.bannerT > 0) {
-    // Slim banner tucked under the compass so it never covers the ring ahead.
     ctx.globalAlpha = clamp(G.bannerT, 0, 1);
-    rr(ctx, 390, 126, 500, 40, 20, 'rgba(233,75,69,0.92)');
-    text(ctx, G.banner, 640, 153, 21, '#FFF4DC', 'center', 900);
+    rr(ctx, 440, 86, 400, 40, 20, 'rgba(233,75,69,0.92)');
+    text(ctx, G.banner, 640, 113, 21, '#FFF4DC', 'center', 900);
     ctx.globalAlpha = 1;
   }
   if (f.stall) {
-    rr(ctx, 490, 178, 300, 44, 14, 'rgba(233,75,69,0.95)');
-    text(ctx, '⚠ STALL — DIVE! (S)', 640, 207, 24, '#FFF4DC', 'center', 900);
+    rr(ctx, 490, 140, 300, 44, 14, 'rgba(233,75,69,0.95)');
+    text(ctx, '⚠ STALL — DIVE! (S)', 640, 169, 24, '#FFF4DC', 'center', 900);
   }
-  text(ctx, 'A/D steer · W/S pitch · SPACE boost · SHIFT throttle · Q/E roll · R loop · F overdrive · P pause', 640, 716, 13, 'rgba(255,244,220,0.85)', 'center', 600);
 }
 function bigButton(ctx, G, id, x, y, w, h, label, color, size) {
   rr(ctx, x, y + 5, w, h, 20, 'rgba(33,50,74,0.35)');

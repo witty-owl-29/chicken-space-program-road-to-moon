@@ -71,7 +71,7 @@ function drawCloudBanks(ctx, G, zone) {
   if (zone === 'space' || zone === 'strato') return;
   const drift = (G.f.z * 0.05 + G.cam.x * 1.4) % 320;
   const strata = [
-    { y: 214, h: 16, a: 0.4 }, { y: 264, h: 20, a: 0.52 }
+    { y: 214, h: 16, a: 0.22 }, { y: 264, h: 20, a: 0.3 }
   ];
   for (const st of strata) {
     for (let x = -360; x < W + 360; x += 150) {
@@ -329,7 +329,7 @@ export function drawScene(ctx, G) {
   if (G.shake > 0) ctx.translate((hash(Math.floor(G.t * 40)) - 0.5) * G.shake * 14, (hash(Math.floor(G.t * 40) + 9) - 0.5) * G.shake * 10);
   drawSky(ctx, G);
   drawGround(ctx, G, P);
-  const visible = G.objs.filter(o => o.z > G.f.z - 30 && o.z < G.f.z + 940);
+  const visible = G.objs.filter(o => o.z > G.f.z - 30 && o.z < G.f.z + 940 && !(o.type === 'cloud' && Math.floor(o.z / 98) % 2 === 0) && !(o.type === 'pine' && Math.floor(o.z / 42) % 2 === 0));
   visible.sort((a, b) => b.z - a.z);
   for (const o of visible) drawObject(ctx, G, P, o);
   // Speed streaks at boost / overdrive (FOV kick feel).
@@ -346,6 +346,22 @@ export function drawScene(ctx, G) {
     }
   }
   drawParticles(ctx, G, P);
+  // V2 flight-path guide: bold chevrons from the plane to the next gold ring.
+  const nextRing = G.objs.find(o => o.type === 'ring' && o.z > G.f.z && !o.passed);
+  if (nextRing && G.state === 'fly') {
+    const rp = P.project(nextRing.x, nextRing.y, nextRing.z);
+    const sx = W / 2 + (G.f.x - G.cam.x) * 7.5, sy = 430 - clamp((G.f.y - G.cam.y) * 2.6, -70, 70);
+    ctx.strokeStyle = 'rgba(255,200,87,0.95)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.setLineDash([4, 22]); ctx.lineDashOffset = -G.t * 90;
+    ctx.beginPath(); ctx.moveTo(sx, sy - 70); ctx.quadraticCurveTo((sx + rp.x) / 2, Math.min(sy, rp.y) - 60, rp.x, rp.y); ctx.stroke();
+    ctx.setLineDash([]);
+    const ang = Math.atan2(rp.y - (sy - 70), rp.x - sx);
+    ctx.fillStyle = PALETTE.gold; ctx.beginPath();
+    ctx.moveTo(rp.x + Math.cos(ang) * 26, rp.y + Math.sin(ang) * 26);
+    ctx.lineTo(rp.x + Math.cos(ang + 2.6) * 24, rp.y + Math.sin(ang + 2.6) * 24);
+    ctx.lineTo(rp.x + Math.cos(ang - 2.6) * 24, rp.y + Math.sin(ang - 2.6) * 24);
+    ctx.closePath(); ctx.fill();
+  }
   // The Eggspress, chase view, a touch small so rings feel roomy.
   const px = W / 2 + (G.f.x - G.cam.x) * 7.5;
   const py = 466 - clamp((G.f.y - G.cam.y) * 2.6, -70, 70) + Math.sin(G.t * 2.2) * 3;
@@ -353,7 +369,8 @@ export function drawScene(ctx, G) {
   // Soft shadow on the ground far below sells altitude.
   const sh = P.project(G.f.x, 0, G.f.z + 26);
   ellipse(ctx, sh.x, Math.min(H - 24, sh.y), clamp(90 - G.f.y * 0.22, 26, 90), clamp(16 - G.f.y * 0.04, 5, 16), 'rgba(33,50,74,0.28)');
-  if (!G.hidePlane) drawEggspress(ctx, px, py, G.planeScale || 0.98, {
+  ellipse(ctx, px, py, 150, 92, 'rgba(255,244,220,0.20)');
+  if (!G.hidePlane) drawEggspress(ctx, px, py, G.planeScale || 1.14, {
     bank: G.f.bank * 0.62, pitch: G.f.pitch, tier: G.save.tier, t: G.t,
     overdrive: G.f.overdrive > 0, boost: G.f.boost, roll: G.f.roll, view: 'rear',
     mood: G.state === 'results' && G.f.rating === 'CRASH' ? 'dizzy' : 'happy'
